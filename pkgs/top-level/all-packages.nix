@@ -1400,7 +1400,7 @@ with pkgs;
     haskellPackages.generateOptparseApplicativeCompletions [ "cabal2nix" ] haskellPackages.cabal2nix
   );
 
-  stac-validator = with python3Packages; toPythonApplication stac-validator;
+  stac-valid = with python3Packages; toPythonApplication stac-valid;
 
   stack2nix =
     with haskell.lib;
@@ -2033,7 +2033,7 @@ with pkgs;
 
   iperf = iperf3;
 
-  i-pi = with python3Packages; toPythonApplication i-pi;
+  i-pi = with python3Packages; toPythonApplication ipi;
 
   # ipscan is commonly known under the name angryipscanner
   angryipscanner = ipscan;
@@ -3395,6 +3395,7 @@ with pkgs;
   openjfx17 = callPackage ../by-name/op/openjfx/package.nix { featureVersion = "17"; };
   openjfx21 = openjfx;
   openjfx25 = callPackage ../by-name/op/openjfx/package.nix { featureVersion = "25"; };
+  openjfx27 = callPackage ../by-name/op/openjfx/package.nix { featureVersion = "27"; };
 
   openjdk8-bootstrap = javaPackages.compiler.openjdk8-bootstrap;
   openjdk8 = javaPackages.compiler.openjdk8;
@@ -3425,6 +3426,11 @@ with pkgs;
   openjdk25_headless = javaPackages.compiler.openjdk25.headless;
   jdk25 = openjdk25;
   jdk25_headless = openjdk25_headless;
+
+  openjdk27 = javaPackages.compiler.openjdk27;
+  openjdk27_headless = javaPackages.compiler.openjdk27.headless;
+  jdk27 = openjdk27;
+  jdk27_headless = openjdk27_headless;
 
   # default JDK
   jdk = jdk21;
@@ -3458,6 +3464,14 @@ with pkgs;
         jdk = jdk25;
         jdkOnBuild = buildPackages.jdk25;
       };
+      jre27_minimal =
+        (callPackage ../development/compilers/openjdk/jre.nix {
+          jdk = jdk27;
+          jdkOnBuild = buildPackages.jdk27;
+        }).overrideAttrs
+          {
+            __structuredAttrs = true;
+          };
       jre_minimal = callPackage ../development/compilers/openjdk/jre.nix {
         jdkOnBuild = buildPackages.jdk;
       };
@@ -3466,6 +3480,7 @@ with pkgs;
     jre17_minimal
     jre21_minimal
     jre25_minimal
+    jre27_minimal
     jre_minimal
     ;
 
@@ -3660,12 +3675,14 @@ with pkgs;
   wrapRustc = rustc-unwrapped: wrapRustcWith { inherit rustc-unwrapped; };
 
   rust_1_99 = callPackage ../development/compilers/rust/1_99.nix { };
+  rust_1_100 = callPackage ../development/compilers/rust/1_100.nix { };
   rust = rust_1_99;
 
   mrustc = callPackage ../development/compilers/mrustc { };
   mrustc-bootstrap = callPackage ../development/compilers/mrustc/bootstrap.nix { };
 
   rustPackages_1_99 = rust_1_99.packages.stable;
+  rustPackages_1_100 = rust_1_100.packages.stable;
   rustPackages = rustPackages_1_99;
 
   inherit (rustPackages)
@@ -3866,8 +3883,6 @@ with pkgs;
   zulu = zulu21;
 
   ### DEVELOPMENT / INTERPRETERS
-
-  acl2-minimal = acl2.override { certifyBooks = false; };
 
   uiua-unstable = callPackage ../by-name/ui/uiua/package.nix { uiua_versionType = "unstable"; };
 
@@ -4320,10 +4335,6 @@ with pkgs;
 
   ansible = python3Packages.toPythonApplication python3Packages.ansible-core;
 
-  ansible-language-server =
-    callPackage ../development/tools/language-servers/ansible-language-server
-      { };
-
   ansible-builder = with python3Packages; toPythonApplication ansible-builder;
 
   ### DEVELOPMENT / TOOLS / LANGUAGE-SERVERS
@@ -4346,12 +4357,12 @@ with pkgs;
   antlr = antlr4;
 
   inherit (callPackages ../servers/apache-kafka { })
-    apacheKafka_4_1
     apacheKafka_4_2
     apacheKafka_4_3
+    apacheKafka_4_4
     ;
 
-  apacheKafka = apacheKafka_4_3;
+  apacheKafka = apacheKafka_4_4;
 
   libastyle = astyle.override { asLibrary = true; };
 
@@ -4360,20 +4371,14 @@ with pkgs;
   electron-source = callPackage ../development/tools/electron { };
 
   inherit (callPackages ../development/tools/electron/binary { })
-    electron_39-bin
-    electron_40-bin
     electron_41-bin
-    electron_42-bin
     electron_43-bin
     electron_44-bin
     electron_45-bin
     ;
 
   inherit (callPackages ../development/tools/electron/chromedriver { })
-    electron-chromedriver_39
-    electron-chromedriver_40
     electron-chromedriver_41
-    electron-chromedriver_42
     electron-chromedriver_43
     electron-chromedriver_44
     electron-chromedriver_45
@@ -4396,10 +4401,7 @@ with pkgs;
           });
       in
       {
-        electron_39 = electron_39-bin;
-        electron_40 = electron_40-bin;
         electron_41 = electron_41-bin;
-        electron_42 = electron_42-bin;
         electron_43 = getElectronPkg {
           src = electron-source.electron_43;
           bin = electron_43-bin;
@@ -4414,10 +4416,7 @@ with pkgs;
         };
       }
     )
-    electron_39
-    electron_40
     electron_41
-    electron_42
     electron_43
     electron_44
     electron_45
@@ -5790,8 +5789,6 @@ with pkgs;
 
   nvidia-vaapi-driver = hiPrio (callPackage ../development/libraries/nvidia-vaapi-driver { });
 
-  nvtopPackages = recurseIntoAttrs (import ../tools/system/nvtop { inherit callPackage stdenv; });
-
   inherit (callPackages ../development/libraries/ogre { })
     ogre_13
     ogre_14
@@ -5823,6 +5820,25 @@ with pkgs;
     };
   };
 
+  opencascade-occt_8 = opencascade-occt.overrideAttrs (old: {
+    version = "8.0.1";
+    src = fetchFromGitHub {
+      owner = "Open-Cascade-SAS";
+      repo = "OCCT";
+      tag = "V8_0_1";
+      hash = "sha256-QgSfrWc6qxbiHBapyGa9+ixRi/dOXqMox8U2f+tCH8o=";
+    };
+    patches = old.patches ++ [
+      # Fix cone faces left untriangulated when the seam pcurve is tilted (regression since 7.7.0)
+      # https://github.com/Open-Cascade-SAS/OCCT/pull/1605
+      (fetchpatch {
+        url = "https://github.com/Open-Cascade-SAS/OCCT/commit/660d4edbefec92fb5a0a801d507384c37e28573f.patch";
+        includes = [ "src/ModelingAlgorithms/TKMesh/BRepMesh/*" ];
+        hash = "sha256-rEuM5p5rQUIjovXlVIBeVPjv91SQU+N0y367AgIUjcw=";
+      })
+    ];
+  });
+
   opencv4 = callPackage ../development/libraries/opencv/4.x.nix {
     pythonPackages = python3Packages;
     # TODO: LTO does not work.
@@ -5836,22 +5852,22 @@ with pkgs;
 
   opencv = opencv4;
 
-  openstackclient = with python313Packages; toPythonApplication python-openstackclient;
+  openstackclient = with python3Packages; toPythonApplication python-openstackclient;
   openstackclient-full = openstackclient.overridePythonAttrs (oldAttrs: {
     dependencies = oldAttrs.dependencies ++ oldAttrs.optional-dependencies.cli-plugins;
   });
-  barbicanclient = with python313Packages; toPythonApplication python-barbicanclient;
-  glanceclient = with python313Packages; toPythonApplication python-glanceclient;
-  heatclient = with python313Packages; toPythonApplication python-heatclient;
-  ironicclient = with python313Packages; toPythonApplication python-ironicclient;
-  magnumclient = with python313Packages; toPythonApplication python-magnumclient;
-  manilaclient = with python313Packages; toPythonApplication python-manilaclient;
-  mistralclient = with python313Packages; toPythonApplication python-mistralclient;
-  neutronclient = with python313Packages; toPythonApplication python-neutronclient;
-  swiftclient = with python313Packages; toPythonApplication python-swiftclient;
-  troveclient = with python313Packages; toPythonApplication python-troveclient;
-  watcherclient = with python313Packages; toPythonApplication python-watcherclient;
-  zunclient = with python313Packages; toPythonApplication python-zunclient;
+  barbicanclient = with python3Packages; toPythonApplication python-barbicanclient;
+  glanceclient = with python3Packages; toPythonApplication python-glanceclient;
+  heatclient = with python3Packages; toPythonApplication python-heatclient;
+  ironicclient = with python3Packages; toPythonApplication python-ironicclient;
+  magnumclient = with python3Packages; toPythonApplication python-magnumclient;
+  manilaclient = with python3Packages; toPythonApplication python-manilaclient;
+  mistralclient = with python3Packages; toPythonApplication python-mistralclient;
+  neutronclient = with python3Packages; toPythonApplication python-neutronclient;
+  swiftclient = with python3Packages; toPythonApplication python-swiftclient;
+  troveclient = with python3Packages; toPythonApplication python-troveclient;
+  watcherclient = with python3Packages; toPythonApplication python-watcherclient;
+  zunclient = with python3Packages; toPythonApplication python-zunclient;
 
   inherit (callPackages ../by-name/li/libressl { })
     # When you remove a version here, add a notice in aliases.nix.
@@ -7203,14 +7219,6 @@ with pkgs;
 
   # pam_bioapi ( see http://www.thinkwiki.org/wiki/How_to_enable_the_fingerprint_reader )
 
-  procps =
-    # some platforms refer back to this from unixtools, so this is needed to
-    # break the cycle
-    if stdenv.hostPlatform.isLinux || stdenv.hostPlatform.isCygwin then
-      callPackage ../os-specific/linux/procps-ng { }
-    else
-      unixtools.procps;
-
   qemu_kvm = lowPrio (qemu.override { hostCpuOnly = true; });
   qemu_full = lowPrio (
     qemu.override {
@@ -8286,8 +8294,6 @@ with pkgs;
   puredata-with-plugins =
     plugins: callPackage ../by-name/pu/puredata/wrapper.nix { inherit plugins; };
 
-  qbittorrent-nox = qbittorrent.override { guiSupport = false; };
-
   qbittorrent-enhanced-nox = qbittorrent-enhanced.override { guiSupport = false; };
 
   qemu-python-utils = python3Packages.toPythonApplication (
@@ -8883,10 +8889,6 @@ with pkgs;
       haskellPackages.bench;
 
   ### GAMES
-
-  fteqw-dedicated = callPackage ../by-name/ft/fteqw/fteqw-dedicated.nix { };
-
-  fteqcc = callPackage ../by-name/ft/fteqw/fteqcc.nix { };
 
   pmars-x11 = pmars.override { enableXwinGraphics = true; };
 
@@ -9899,8 +9901,6 @@ with pkgs;
   netbsd = recurseIntoAttrs (callPackage ../os-specific/bsd/netbsd { });
 
   openbsd = recurseIntoAttrs (callPackage ../os-specific/bsd/openbsd { });
-
-  olivetin-3k = callPackage ../by-name/ol/olivetin/3k.nix { };
 
   newlib-nano = newlib.override {
     nanoizeNewlib = true;

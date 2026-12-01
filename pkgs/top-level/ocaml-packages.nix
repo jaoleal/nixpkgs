@@ -583,9 +583,7 @@ let
 
         either = callPackage ../development/ocaml-modules/either { };
 
-        elina = callPackage ../development/ocaml-modules/elina {
-          stdenv = pkgs.gcc13Stdenv;
-        };
+        elina = callPackage ../development/ocaml-modules/elina { };
 
         eliom = callPackage ../development/ocaml-modules/eliom { };
 
@@ -756,6 +754,18 @@ let
         gen_js_api = callPackage ../development/ocaml-modules/gen_js_api { };
 
         gendarme = callPackage ../development/ocaml-modules/gendarme { };
+
+        gendarme-csv = callPackage ../development/ocaml-modules/gendarme/encoders { type = "csv"; };
+
+        gendarme-ezjsonm = callPackage ../development/ocaml-modules/gendarme/encoders { type = "ezjsonm"; };
+
+        gendarme-json = callPackage ../development/ocaml-modules/gendarme/encoders { type = "json"; };
+
+        gendarme-toml = callPackage ../development/ocaml-modules/gendarme/encoders { type = "toml"; };
+
+        gendarme-yaml = callPackage ../development/ocaml-modules/gendarme/encoders { type = "yaml"; };
+
+        gendarme-yojson = callPackage ../development/ocaml-modules/gendarme/encoders { type = "yojson"; };
 
         genspio = callPackage ../development/ocaml-modules/genspio { };
 
@@ -1657,6 +1667,10 @@ let
 
         omd = callPackage ../development/ocaml-modules/omd { };
 
+        omd_2 = callPackage ../development/ocaml-modules/omd {
+          version = "2.0.0.alpha4";
+        };
+
         opam-0install-cudf = callPackage ../development/ocaml-modules/opam-0install-cudf { };
 
         opam-core = callPackage ../development/ocaml-modules/opam-core {
@@ -1859,6 +1873,10 @@ let
         ppx_irmin = callPackage ../development/ocaml-modules/irmin/ppx.nix { };
 
         ppx_lun = callPackage ../development/ocaml-modules/lun/ppx.nix { };
+
+        ppx_marshal = callPackage ../development/ocaml-modules/ppx_marshal { };
+
+        ppx_marshal_ext = callPackage ../development/ocaml-modules/ppx_marshal_ext { };
 
         ppx_mikmatch = callPackage ../development/ocaml-modules/ppx_mikmatch { };
 
